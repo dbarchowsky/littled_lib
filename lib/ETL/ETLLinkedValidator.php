@@ -93,11 +93,15 @@ class ETLLinkedValidator extends ETLValidator
     {
         $legacy = $this->legacyDB->fetchRecords($this->formatLegacyRecordQuery(), 'ii', $record->{$this->parentId}, $record->{$this->linkId});
         if (empty($legacy)) {
-            throw new RecordNotFoundException("{$this->getTableName()} record with $this->parentId $record->{$this->parentId} and $this->linkId $record->{$this->linkId} not found in legacy database.");
+            $parentId = $record->{$this->parentId};
+            $linkedId = $record->{$this->linkId};
+            throw new RecordNotFoundException("{$this->getTableName()} record with $this->parentId $parentId and $this->linkId $linkedId not found in legacy database.");
         }
         $new = $this->fetchRecords($this->formatNewRecordQuery(), 'ii', $record->{$this->parentId}, $record->{$this->linkId});
         if (empty($new)) {
-            throw new RecordNotFoundException("{$this->getTableName()} record with $this->parentId $record->{$this->parentId} and $this->linkId $record->{$this->linkId} not found in new database.");
+            $parentId = $record->{$this->parentId};
+            $linkedId = $record->{$this->linkId};
+            throw new RecordNotFoundException("{$this->getTableName()} record with $this->parentId $parentId and $this->linkId $linkedId not found in new database.");
         }
         return [$legacy[0], $new[0]];
     }
