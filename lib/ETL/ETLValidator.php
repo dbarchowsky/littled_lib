@@ -242,7 +242,7 @@ class ETLValidator extends MySQLConnection
     protected function validateRecordCount(bool $verbose = false): void
     {
         $expected = $this->fetchLegacyRecordCount();
-        static::assertSame($expected, $this->fetchNewRecordCount(), "Expected record count in new table does not match expected $expected.");
+        static::assertSame($expected, $this->fetchNewRecordCount(), "Record count in new table does not match expected $expected.");
         if ($verbose) {
             print "Confirmed record count in new table matches expected $expected.\n";
         }
