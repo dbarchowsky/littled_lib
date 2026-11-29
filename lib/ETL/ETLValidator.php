@@ -242,7 +242,47 @@ class ETLValidator extends MySQLConnection
     protected function validateRecordCount(bool $verbose = false): void
     {
         $expected = $this->fetchLegacyRecordCount();
-        static::assertSame($expected, $this->fetchNewRecordCount(), "Record count in new table does not match expected $expected.");
+        try {
+            static::assertSame($expected, $this->fetchNewRecordCount());
+        }
+        catch (ContentValidationException $ex) {
+            $msg = "Record count in new table does not match expected $expected.";
+            if ($this->hasSameDatabaseHost()) {
+                $context = "Additional context: \n";
+                $query =
+                    'SELECT old.id ' .
+                    "FROM {$this->getLegacySchemaSetting()}.{$this->getTableName()} old " .
+                    "LEFT JOIN {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
+                    'ON new.id = old.id ' .
+                    'WHERE new.id IS NULL;';
+                $result = $this->fetchRecords($query);
+                if (!empty($result)) {
+                    $ids = array_map(
+                        static fn (stdClass $item): mixed => $item->id,
+                        $result
+                    );
+                    $context .= 'Records found in legacy table that are not in new table: ' . implode(', ', $ids) . ". \n";
+                }
+                $query =
+                    'SELECT new.id ' .
+                    "FROM {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
+                    "LEFT JOIN {$this->getLegacySchemaSetting()}.{$this->getTableName()} old " .
+                    'ON new.id = old.id ' .
+                    'WHERE old.id IS NULL;';
+                $result = $this->fetchRecords($query);
+                if (!empty($result)) {
+                    $ids = array_map(
+                        static fn (stdClass $item): mixed => $item->id,
+                        $result
+                    );
+                    $context .= 'Records found in new table that are not in legacy table: ' . implode(', ', $ids) . ". \n";
+                }
+                throw new ContentValidationException($context, $ex->getCode(), new ContentValidationException($msg, $ex->getCode()));
+            }
+            else {
+                throw new ContentValidationException($msg, $ex->getCode());
+            }
+        }
         if ($verbose) {
             print "Confirmed record count in new table matches expected $expected.\n";
         }

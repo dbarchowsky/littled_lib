@@ -27,6 +27,7 @@ trait ETLConnectorTrait
     }
 
     /**
+     * Confirms the name of the legacy database using the actual database connection.
      * @return string
      * @throws FailedQueryException
      */
@@ -37,6 +38,7 @@ trait ETLConnectorTrait
     }
 
     /**
+     * Confirms the name of the current database using the actual database connection.
      * @return string
      * @throws FailedQueryException
      */
@@ -44,6 +46,42 @@ trait ETLConnectorTrait
     {
         $result = $this->fetchRecords('SELECT DATABASE() AS `schema`');
         return $result[0]->schema;
+    }
+
+    /**
+     * Returns the name of the database setting being used to make the legacy database connection.
+     * @return string
+     */
+    public function getLegacyHostSetting(): string
+    {
+        return static::resolveLegacyConnectionProperties()[0];
+    }
+
+    /**
+     * Returns the name of the database setting being used to make the legacy database connection.
+     * @return string
+     */
+    public function getLegacySchemaSetting(): string
+    {
+        return static::resolveLegacyConnectionProperties()[3];
+    }
+
+    /**
+     * Returns the name of the database setting being used to make the new database connection.
+     * @return string
+     */
+    public function getNewHostSetting(): string
+    {
+        return $_ENV['MYSQL_HOST'] ?? '';
+    }
+
+    /**
+     * Returns the name of the database setting being used to make the legacy database connection.
+     * @return string
+     */
+    public function getNewSchemaSetting(): string
+    {
+        return $_ENV['MYSQL_SCHEMA'] ?? '';
     }
 
     /**
@@ -56,6 +94,15 @@ trait ETLConnectorTrait
             throw new ConfigurationUndefinedException('Table name not set in ' . Log::getClassBaseName(static::class));
         }
         return $this->table;
+    }
+
+    /**
+     * Returns true if the legacy and new database hosts are the same.
+     * @return bool
+     */
+    public function hasSameDatabaseHost(): bool
+    {
+        return $this->getLegacyHostSetting() === $this->getNewHostSetting();
     }
 
     protected static function resolveLegacyConnectionProperties(): array
