@@ -110,7 +110,7 @@ class ETLLinkedValidator extends ETLValidator
      * @return string
      * @throws ConfigurationUndefinedException
      */
-    protected function formatLegacyRecordQuery(): string
+    protected function formatNewRecordQuery(): string
     {
         return "SELECT * FROM `{$this->getTableName()}` WHERE `$this->parentId` = ? AND `$this->linkId` = ?";
     }

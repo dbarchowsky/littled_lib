@@ -175,7 +175,7 @@ class ETLValidator extends MySQLConnection
      */
     protected function formatLegacyRecordQuery(): string
     {
-        return "SELECT * FROM `{$this->getTableName()}` WHERE id = ?";
+        return $this->formatNewRecordQuery();
     }
 
     /**
@@ -185,7 +185,7 @@ class ETLValidator extends MySQLConnection
      */
     protected function formatNewRecordQuery(): string
     {
-        return $this->formatLegacyRecordQuery();
+        return "SELECT * FROM `{$this->getTableName()}` WHERE id = ?";
     }
 
     /**
