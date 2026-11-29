@@ -5,6 +5,12 @@ namespace Littled\ETL;
 use Littled\Database\MySQLConnection;
 use Littled\Exception\ConfigurationUndefinedException;
 use Littled\Exception\FailedQueryException;
+use Littled\Exception\LittledException;
+use Littled\Exception\NotInitializedException;
+use Littled\Log\Log;
+use Littled\PageContent\ContentUtils;
+use Littled\PageContent\PageUtils;
+use Littled\Utility\LittledUtility;
 
 
 abstract class ETLMigrator extends MySQLConnection
@@ -15,6 +21,8 @@ abstract class ETLMigrator extends MySQLConnection
     /** @var string[] */
     protected array             $insertColumns;
     public int                  $offset = 0;
+    protected string            $placeholders;
+    protected string            $typeStr;
 
     /**
      * Fetches one batch of data from the table in the old database
@@ -42,8 +50,33 @@ abstract class ETLMigrator extends MySQLConnection
     /**
      * Returns the query to use to insert data into the table in the new database.
      * @return string[]
+     * @throws ConfigurationUndefinedException
+     * @throws NotInitializedException
      */
-    abstract protected function formatInsertQuery(): array;
+    protected function formatInsertQuery(): array
+    {
+        if (!isset($this->insertColumns)) {
+            throw new NotInitializedException('Insert columns property has not been assigned a value in ' . Log::getClassBaseName($this::class) . '.');
+        }
+        if (!isset($this->typeStr)) {
+            throw new NotInitializedException('Type string property has not been assigned a value in ' . Log::getClassBaseName($this::class) . '.');
+        }
+        if (!isset($this->placeholders)) {
+            $this->placeholders = '(' . str_repeat('?,', count($this->insertColumns)) . '?)';
+        }
+
+        $query =
+            "INSERT INTO `{$this->getTableName()}` " .
+            '(`id`,`' . implode('`,`', $this->getInsertColumns()) . '`) ' .
+            "VALUES $this->placeholders ON DUPLICATE KEY UPDATE ";
+        foreach($this->getInsertColumns() as $col) {
+            $query .= "`$col`=VALUES(`$col`), ";
+        }
+        $query = rtrim($query, ', ');
+
+        /** @noinspection SpellCheckingInspection */
+        return [$query, $this->typeStr];
+    }
 
     /**
      * Returns list of columns to insert data into the new database.
