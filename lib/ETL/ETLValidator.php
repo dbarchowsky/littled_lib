@@ -161,6 +161,7 @@ class ETLValidator extends MySQLConnection
         if (empty($legacy)) {
             throw new RecordNotFoundException("{$this->getTableName()} record id $record not found in legacy database.");
         }
+        $legacy[0] = $this->transformLegacyRecord($legacy[0]);
         $new = $this->fetchRecords($this->formatNewRecordQuery(), 'i', $record);
         if (empty($new)) {
             throw new RecordNotFoundException("{$this->getTableName()} record id $record not found in new database.");
@@ -207,6 +208,16 @@ class ETLValidator extends MySQLConnection
     {
         $this->insertProperties = $insertProperties;
         return $this;
+    }
+
+    /**
+     * Hook for transforming legacy record before comparison.
+     * @param object $legacy
+     * @return object
+     */
+    protected function transformLegacyRecord(object $legacy): object
+    {
+        return $legacy;
     }
 
     /**
