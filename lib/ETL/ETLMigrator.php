@@ -9,6 +9,10 @@ use Littled\Exception\NotInitializedException;
 use Littled\Log\Log;
 
 
+/**
+ * @method public transformRow(object $row): object
+ * @method public static transformRow(object $row): object
+ */
 abstract class ETLMigrator extends MySQLConnection
 {
     use ETLConnectorTrait;
@@ -19,6 +23,32 @@ abstract class ETLMigrator extends MySQLConnection
     public int                  $offset = 0;
     protected string            $placeholders;
     protected string            $typeStr;
+
+    /**
+     * @param string $name
+     * @param array $arguments
+     * @return object|null
+     */
+    public function __call(string $name, array $arguments)
+    {
+        if ($name === 'transformRow') {
+            return $this->_transformRow(...$arguments);
+        }
+        return null;
+    }
+
+    /**
+     * @param string $name
+     * @param array $arguments
+     * @return object|null
+     */
+    public static function __callStatic(string $name, array $arguments)
+    {
+        if ($name === 'getContentTypeId') {
+            return new static()->_transformRow(...$arguments);
+        }
+        return null;
+    }
 
     /**
      * Fetches one batch of data from the table in the old database
@@ -129,7 +159,7 @@ abstract class ETLMigrator extends MySQLConnection
         $new = [];
         foreach($src as $row) {
             if ($this->validateRow($row)) {
-                $new[] = $this->transformRow($row);
+                $new[] = $this->_transformRow($row);
             }
         }
         return $new;
@@ -140,7 +170,7 @@ abstract class ETLMigrator extends MySQLConnection
      * @param object $row
      * @return object
      */
-    protected function transformRow(object $row): object
+    protected function _transformRow(object $row): object
     {
         return $row;
     }
