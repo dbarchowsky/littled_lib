@@ -5,12 +5,8 @@ namespace Littled\ETL;
 use Littled\Database\MySQLConnection;
 use Littled\Exception\ConfigurationUndefinedException;
 use Littled\Exception\FailedQueryException;
-use Littled\Exception\LittledException;
 use Littled\Exception\NotInitializedException;
 use Littled\Log\Log;
-use Littled\PageContent\ContentUtils;
-use Littled\PageContent\PageUtils;
-use Littled\Utility\LittledUtility;
 
 
 abstract class ETLMigrator extends MySQLConnection
@@ -82,7 +78,7 @@ abstract class ETLMigrator extends MySQLConnection
      * Returns list of columns to insert data into the new database.
      * @return array|string[]
      */
-    protected function getInsertColumns(): array
+    public function getInsertColumns(): array
     {
         return $this->insertColumns ?? [];
     }
@@ -91,7 +87,9 @@ abstract class ETLMigrator extends MySQLConnection
      * Inserts data into the table in the new database.
      * @param object|array $data
      * @return void
+     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
+     * @throws NotInitializedException
      */
     public function insert(object|array $data): void
     {
