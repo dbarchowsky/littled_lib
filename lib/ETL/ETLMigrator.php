@@ -44,7 +44,7 @@ abstract class ETLMigrator extends MySQLConnection
      */
     public static function __callStatic(string $name, array $arguments)
     {
-        if ($name === 'getContentTypeId') {
+        if ($name === 'transformRow') {
             return new static()->_transformRow(...$arguments);
         }
         return null;
