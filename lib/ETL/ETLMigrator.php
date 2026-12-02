@@ -10,8 +10,8 @@ use Littled\Log\Log;
 
 
 /**
- * @method transformRow(object $row): object
- * @method static transformRow(object $row): object
+ * @method object transformRow(object $row)
+ * @method static object transformRow(object $row)
  */
 abstract class ETLMigrator extends MySQLConnection
 {
