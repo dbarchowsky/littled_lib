@@ -10,6 +10,8 @@ use Littled\Log\Log;
 
 
 /**
+ * @method string[] getInsertColumns()
+ * @method static string[] getInsertColumns()
  * @method object transformRow(object $row)
  * @method static object transformRow(object $row)
  */
@@ -31,10 +33,11 @@ abstract class ETLMigrator extends MySQLConnection
      */
     public function __call(string $name, array $arguments)
     {
-        if ($name === 'transformRow') {
-            return $this->_transformRow(...$arguments);
-        }
-        return null;
+        return match($name) {
+            'getInsertColumns' => $this->_getInsertColumns(),
+            'transformRow' => $this->_transformRow(...$arguments),
+            default => null,
+        };
     }
 
     /**
@@ -44,10 +47,11 @@ abstract class ETLMigrator extends MySQLConnection
      */
     public static function __callStatic(string $name, array $arguments)
     {
-        if ($name === 'transformRow') {
-            return new static()->_transformRow(...$arguments);
-        }
-        return null;
+        return match($name) {
+            'getInsertColumns' => new static()->_getInsertColumns(),
+            'transformRow' => new static()->_transformRow(...$arguments),
+            default => null,
+        };
     }
 
     /**
@@ -108,7 +112,7 @@ abstract class ETLMigrator extends MySQLConnection
      * Returns list of columns to insert data into the new database.
      * @return array|string[]
      */
-    public function getInsertColumns(): array
+    protected function _getInsertColumns(): array
     {
         return $this->insertColumns ?? [];
     }
