@@ -1,18 +1,16 @@
-DELIMITER $$
-
+DELIMITER ;;
 CREATE OR REPLACE PROCEDURE `contentTemplateSectionNameSelect`(
-    IN      p_content_type_id       INT,
-    IN      p_template_name         VARCHAR(45)
+    IN p_content_type_id    INT UNSIGNED,
+    IN p_template_name      VARCHAR(45)
 )
-
 BEGIN
 
-    SELECT
-        t.`id`,
-        s.`name` as `section`
+    SELECT t.`id`,
+           s.`name` as `section`
     FROM `content_template` t
-    INNER JOIN `site_section` s ON t.`site_section_id` = s.`id`
+             INNER JOIN `site_section` s ON t.`site_section_id` = s.`id`
     WHERE (t.`site_section_id` = p_content_type_id)
-    AND (t.`name` = p_template_name);
+      AND (t.`name` = p_template_name);
 
-END $$
+END ;;
+DELIMITER ;
