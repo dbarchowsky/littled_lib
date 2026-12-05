@@ -12,7 +12,7 @@ use stdClass;
 
 class ETLValidator extends MySQLConnection
 {
-    use ETLConnectorTrait;
+    use ETLConnectorTrait, ETLTransformTrait;
 
     /** @var string[] */
     protected array             $insertProperties;
@@ -208,29 +208,6 @@ class ETLValidator extends MySQLConnection
     {
         $this->insertProperties = $insertProperties;
         return $this;
-    }
-
-    /**
-     * Transform SQL to cast a FLOAT column in a SELECT statement to DECIMAL(10,2).
-     * @param string $query
-     * @param array|string $columns
-     * @return string
-     */
-    protected static function transformFloatColumnToDecimal(string $query, array|string $columns): string
-    {
-        if (!is_array($columns)) {
-            $columns = [$columns];
-        }
-        foreach ($columns as $column) {
-            $quotedColumn = preg_quote($column, '/');
-
-            $query = preg_replace(
-                "/(?<![A-Za-z0-9_`])`?$quotedColumn`?(?![A-Za-z0-9_`])/",
-                "CAST(`$column` AS DECIMAL(10,2)) AS `$column`",
-                $query
-            );
-        }
-        return $query;
     }
 
     /**
