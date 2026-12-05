@@ -210,8 +210,17 @@ class ETLValidator extends MySQLConnection
         return $this;
     }
 
-    protected static function transformFloatColumnToDecimal(string $query, array $columns): string
+    /**
+     * Transform SQL to cast a FLOAT column in a SELECT statement to DECIMAL(10,2).
+     * @param string $query
+     * @param array|string $columns
+     * @return string
+     */
+    protected static function transformFloatColumnToDecimal(string $query, array|string $columns): string
     {
+        if (!is_array($columns)) {
+            $columns = [$columns];
+        }
         foreach ($columns as $column) {
             $quotedColumn = preg_quote($column, '/');
 
