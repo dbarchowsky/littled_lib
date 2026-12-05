@@ -50,9 +50,11 @@ trait ETLConnectorTrait
      */
     protected function connectToLegacy(): static
     {
-        $this->legacyDB = new MySQLConnection()
-            ->withSharedConnection(false)
-            ->connectToDatabase(...static::resolveLegacyConnectionProperties());
+        if (!isset($this->legacyDB) || !$this->legacyDB->hasConnection()) {
+            $this->legacyDB = new MySQLConnection()
+                ->withSharedConnection(false)
+                ->connectToDatabase(...static::resolveLegacyConnectionProperties());
+        }
         return $this;
     }
 
