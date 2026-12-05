@@ -14,6 +14,36 @@ trait ETLConnectorTrait
     protected string            $table;
 
     /**
+     * Overrides MysqlConnection::connectToDatabase() to use local connection settings.
+     * @param string $host
+     * @param string $user
+     * @param string $password
+     * @param string $schema
+     * @param int|null $port
+     * @return $this
+     * @throws ConfigurationUndefinedException
+     * @throws ConnectionException
+     */
+    public function connectToDatabase(
+        string $host = '',
+        string $user = '',
+        string $password = '',
+        string $schema = '',
+        int|null $port = null): static
+    {
+        $newSettings = static::resolveNewConnectionProperties();
+        $newSettings[0] = $host ?: $newSettings[0];
+        $newSettings[1] = $user ?: $newSettings[1];
+        $newSettings[2] = $password ?: $newSettings[2];
+        $newSettings[3] = $schema ?: $newSettings[3];
+        $newSettings[4] = $port ?: $newSettings[4];
+        /** @noinspection PhpMultipleClassDeclarationsInspection */
+        parent::connectToDatabase(...$newSettings);
+        $this->connectToLegacy();
+        return $this;
+    }
+
+    /**
      * @return $this
      * @throws ConfigurationUndefinedException
      * @throws ConnectionException
@@ -113,6 +143,17 @@ trait ETLConnectorTrait
             $_ENV['MYSQL_PASS'],
             $_ENV['MYSQL_SCHEMA'],
             $_ENV['MYSQL_PORT'],
+        ];
+    }
+
+    protected static function resolveNewConnectionProperties(): array
+    {
+        return [
+            $_ENV['MYSQL_HOST'],
+            $_ENV['MYSQL_USER'],
+            $_ENV['MYSQL_PASS'],
+            $_ENV['MYSQL_SCHEMA'],
+            $_ENV['MYSQL_PORT'] ?? '',
         ];
     }
 
