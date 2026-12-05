@@ -102,7 +102,7 @@ trait ETLConnectorTrait
      */
     public function getNewHostSetting(): string
     {
-        return $_ENV['MYSQL_HOST'] ?? '';
+        return static::resolveNewConnectionProperties()[0];
     }
 
     /**
@@ -111,7 +111,7 @@ trait ETLConnectorTrait
      */
     public function getNewSchemaSetting(): string
     {
-        return $_ENV['MYSQL_SCHEMA'] ?? '';
+        return static::resolveNewConnectionProperties()[3];
     }
 
     /**
