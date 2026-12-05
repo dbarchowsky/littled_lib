@@ -31,6 +31,7 @@ trait ETLConnectorTrait
         string $schema = '',
         int|null $port = null): static
     {
+        $this->connectToLegacy();
         $newSettings = static::resolveNewConnectionProperties();
         $newSettings[0] = $host ?: $newSettings[0];
         $newSettings[1] = $user ?: $newSettings[1];
@@ -39,7 +40,6 @@ trait ETLConnectorTrait
         $newSettings[4] = $port ?: $newSettings[4];
         /** @noinspection PhpMultipleClassDeclarationsInspection */
         parent::connectToDatabase(...$newSettings);
-        $this->connectToLegacy();
         return $this;
     }
 
