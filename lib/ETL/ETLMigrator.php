@@ -79,11 +79,12 @@ abstract class ETLMigrator extends MySQLConnection
 
     /**
      * Returns the query to use to insert data into the table in the new database.
+     * @param string $idColumn
      * @return string[]
      * @throws ConfigurationUndefinedException
      * @throws NotInitializedException
      */
-    protected function formatInsertQuery(): array
+    protected function formatInsertQuery(string $idColumn='id'): array
     {
         if (!isset($this->insertColumns)) {
             throw new NotInitializedException('Insert columns property has not been assigned a value in ' . Log::getClassBaseName($this::class) . '.');
@@ -91,13 +92,18 @@ abstract class ETLMigrator extends MySQLConnection
         if (!isset($this->typeStr)) {
             throw new NotInitializedException('Type string property has not been assigned a value in ' . Log::getClassBaseName($this::class) . '.');
         }
-        if (!isset($this->placeholders)) {
-            $this->placeholders = '(' . str_repeat('?,', count($this->insertColumns)) . '?)';
+        $this->placeholders = '(' . str_repeat('?,', count($this->insertColumns));
+        if ($idColumn) {
+            $this->placeholders .= '?)';
+        } else {
+            $this->placeholders = rtrim($this->placeholders, ',') . ')';
         }
+
 
         $query =
             "INSERT INTO `{$this->getTableName()}` " .
-            '(`id`,`' . implode('`,`', $this->getInsertColumns()) . '`) ' .
+            '(' . ($idColumn ? "`$idColumn`," : '') .
+            '`' . implode('`,`', $this->getInsertColumns()) . '`) ' .
             "VALUES $this->placeholders ON DUPLICATE KEY UPDATE ";
         foreach($this->getInsertColumns() as $col) {
             $query .= "`$col`=VALUES(`$col`), ";
