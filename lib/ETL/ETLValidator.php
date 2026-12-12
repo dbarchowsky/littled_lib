@@ -315,7 +315,7 @@ class ETLValidator extends MySQLConnection
             $msg = "Record count in new table does not match expected $expected.";
             if ($verbose && $this->hasSameDatabaseHost()) {
                 $context = $this->reportMismatchedRecordIds();
-                throw new ContentValidationException("\n$context", $ex->getCode(), new ContentValidationException($msg, $ex->getCode()));
+                throw new ContentValidationException($context, $ex->getCode(), new ContentValidationException($msg, $ex->getCode()));
             }
             else {
                 throw new ContentValidationException($msg, $ex->getCode());
