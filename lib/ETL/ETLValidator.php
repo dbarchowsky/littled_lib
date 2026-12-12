@@ -3,11 +3,11 @@
 namespace Littled\ETL;
 
 use Littled\Database\MySQLConnection;
-use Littled\Exception\ConfigurationUndefinedException;
 use Littled\Exception\ContentValidationException;
 use Littled\Exception\FailedQueryException;
 use Littled\Exception\RecordNotFoundException;
 use stdClass;
+
 
 /**
  * @method string[] getInsertProperties()
@@ -54,7 +54,6 @@ class ETLValidator extends MySQLConnection
      * @param string $propertyName
      * @param int|object|null $record
      * @return void
-     * @throws ConfigurationUndefinedException
      * @throws ContentValidationException
      */
     protected function assertPropertyMatches(mixed $expected, mixed $actual, string $propertyName='', int|object|null $record=null): void
@@ -85,7 +84,6 @@ class ETLValidator extends MySQLConnection
 
     /**
      * @return void
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      */
     protected function collectSampleRecordIds(): void
@@ -114,40 +112,36 @@ class ETLValidator extends MySQLConnection
     /**
      * Returns the number of records in the legacy database.
      * @return int
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      */
     public function fetchLegacyRecordCount(): int
     {
-        return $this->legacyDB->fetchRecords("SELECT COUNT(*) as `count` FROM `{$this->getTableName()}`")[0]->count ?? 0;
+        return $this->legacyDB->fetchRecords("SELECT COUNT(*) as `count` FROM `{$this->getLegacyTable()}`")[0]->count ?? 0;
     }
 
     /**
      * @return int|object|null
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      */
     public function fetchMaxId(): int|object|null
     {
-        $result = $this->legacyDB->fetchRecords("SELECT MAX(id) as maxId FROM `{$this->getTableName()}`");
+        $result = $this->legacyDB->fetchRecords("SELECT MAX(id) as maxId FROM `{$this->getLegacyTable()}`");
         return $result[0]->maxId ?? null;
     }
 
     /**
      * @return int|stdClass|null
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      */
     public function fetchMinId(): int|object|null
     {
-        $result = $this->legacyDB->fetchRecords("SELECT MIN(id) as minId FROM `{$this->getTableName()}`");
+        $result = $this->legacyDB->fetchRecords("SELECT MIN(id) as minId FROM `{$this->getLegacyTable()}`");
         return $result[0]->minId ?? null;
     }
 
     /**
      * Returns the expected number of records in the new database.
      * @return int
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      */
     public function fetchNewRecordCount(): int
@@ -158,12 +152,11 @@ class ETLValidator extends MySQLConnection
     /**
      * Fetches a random record id from the table in the old database.
      * @return int|object|null
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      */
     public function fetchRandomId(): int|object|null
     {
-        $this->legacyDB->query("SELECT COUNT(*) INTO @row_count FROM `{$this->getTableName()}`");
+        $this->legacyDB->query("SELECT COUNT(*) INTO @row_count FROM `{$this->getLegacyTable()}`");
         $this->legacyDB->query('SET @offset := FLOOR(RAND() * @row_count)');
         $this->legacyDB->query($this->formatRandomIdQuery());
         $result = $this->legacyDB->fetchRecords('EXECUTE stmt USING @offset');
@@ -180,7 +173,6 @@ class ETLValidator extends MySQLConnection
     /**
      * @param int|object $record
      * @return stdClass[]
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      * @throws RecordNotFoundException
      */
@@ -188,12 +180,12 @@ class ETLValidator extends MySQLConnection
     {
         $legacy = $this->legacyDB->fetchRecords($this->formatLegacyRecordQuery(), 'i', $record);
         if (empty($legacy)) {
-            throw new RecordNotFoundException("{$this->getTableName()} record id $record not found in legacy database.");
+            throw new RecordNotFoundException("Record id $record not found the {$this->getLegacyTable()} table in the legacy database.");
         }
         $legacy[0] = $this->transformLegacyRecord($legacy[0]);
         $new = $this->fetchRecords($this->formatNewRecordQuery(), 'i', $record);
         if (empty($new)) {
-            throw new RecordNotFoundException("{$this->getTableName()} record id $record not found in new database.");
+            throw new RecordNotFoundException("Record id $record not found in the {$this->getTableName()} table in the new database.");
         }
         return [$legacy[0], $new[0]];
     }
@@ -201,7 +193,6 @@ class ETLValidator extends MySQLConnection
     /**
      * Fetch selected record from legacy database.
      * @return string
-     * @throws ConfigurationUndefinedException
      */
     protected function formatLegacyRecordQuery(): string
     {
@@ -211,7 +202,6 @@ class ETLValidator extends MySQLConnection
     /**
      * Retrieve selected record from new database.
      * @return string
-     * @throws ConfigurationUndefinedException
      */
     protected function formatNewRecordQuery(): string
     {
@@ -221,7 +211,6 @@ class ETLValidator extends MySQLConnection
     /**
      * Formats query used to retrieve a random record id from the table in the old database.
      * @return string
-     * @throws ConfigurationUndefinedException
      */
     protected function formatRandomIdQuery(): string
     {
@@ -253,7 +242,6 @@ class ETLValidator extends MySQLConnection
      * Compares data from the old database against the data in the new database.
      * @param bool $verbose
      * @return void
-     * @throws ConfigurationUndefinedException
      * @throws ContentValidationException
      * @throws FailedQueryException
      * @throws RecordNotFoundException
@@ -275,7 +263,6 @@ class ETLValidator extends MySQLConnection
      * Confirms the record count in the new table matches the expected count.
      * @param bool $verbose
      * @return void
-     * @throws ConfigurationUndefinedException
      * @throws ContentValidationException
      * @throws FailedQueryException
      */
@@ -291,7 +278,7 @@ class ETLValidator extends MySQLConnection
                 $context = "Additional context: \n";
                 $query =
                     'SELECT old.id ' .
-                    "FROM {$this->getLegacySchemaSetting()}.{$this->getTableName()} old " .
+                    "FROM {$this->getLegacySchemaSetting()}.{$this->getLegacyTable()} old " .
                     "LEFT JOIN {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
                     'ON new.id = old.id ' .
                     'WHERE new.id IS NULL;';
@@ -306,7 +293,7 @@ class ETLValidator extends MySQLConnection
                 $query =
                     'SELECT new.id ' .
                     "FROM {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
-                    "LEFT JOIN {$this->getLegacySchemaSetting()}.{$this->getTableName()} old " .
+                    "LEFT JOIN {$this->getLegacySchemaSetting()}.{$this->getLegacyTable()} old " .
                     'ON new.id = old.id ' .
                     'WHERE old.id IS NULL;';
                 $result = $this->fetchRecords($query);
@@ -332,7 +319,6 @@ class ETLValidator extends MySQLConnection
      * Validates the data for a single record.
      * @param int|object $record
      * @return void
-     * @throws ConfigurationUndefinedException
      * @throws ContentValidationException
      * @throws FailedQueryException
      * @throws RecordNotFoundException

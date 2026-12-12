@@ -6,11 +6,11 @@ use Littled\Database\MySQLConnection;
 use Littled\Exception\ConfigurationUndefinedException;
 use Littled\Exception\ConnectionException;
 use Littled\Exception\FailedQueryException;
-use Littled\Log\Log;
 
 trait ETLConnectorTrait
 {
     protected MySQLConnection   $legacyDB;
+    protected string            $legacyTable;
     protected string            $table;
 
     /**
@@ -99,6 +99,15 @@ trait ETLConnectorTrait
     }
 
     /**
+     * Returns the name of the legacy table.
+     * @return string
+     */
+    public function getLegacyTable(): string
+    {
+        return $this->legacyTable ?? $this->getTableName();
+    }
+
+    /**
      * Returns the name of the database setting being used to make the new database connection.
      * @return string
      */
@@ -117,15 +126,12 @@ trait ETLConnectorTrait
     }
 
     /**
+     * Returns the name of the name of the table being migrated.
      * @return string
-     * @throws ConfigurationUndefinedException
      */
     public function getTableName(): string
     {
-        if (empty($this->table)) {
-            throw new ConfigurationUndefinedException('Table name not set in ' . Log::getClassBaseName(static::class));
-        }
-        return $this->table;
+        return $this->table ?? '[TABLE-NAME-NOT-SET]';
     }
 
     /**
