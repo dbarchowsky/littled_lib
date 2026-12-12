@@ -218,6 +218,45 @@ class ETLValidator extends MySQLConnection
     }
 
     /**
+     * Reports mismatched record ids between the legacy and new tables.
+     * @return string
+     * @throws FailedQueryException
+     */
+    protected function reportMismatchedRecordIds(): string
+    {
+        $context = "Additional context: \n";
+        $query =
+            'SELECT old.id ' .
+            "FROM {$this->getLegacySchemaSetting()}.{$this->getLegacyTable()} old " .
+            "LEFT JOIN {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
+            'ON new.id = old.id ' .
+            'WHERE new.id IS NULL;';
+        $result = $this->fetchRecords($query);
+        if (!empty($result)) {
+            $ids = array_map(
+                static fn (stdClass $item): mixed => $item->id,
+                $result
+            );
+            $context .= 'Records found in legacy table that are not in new table: ' . implode(', ', $ids) . ". \n";
+        }
+        $query =
+            'SELECT new.id ' .
+            "FROM {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
+            "LEFT JOIN {$this->getLegacySchemaSetting()}.{$this->getLegacyTable()} old " .
+            'ON new.id = old.id ' .
+            'WHERE old.id IS NULL;';
+        $result = $this->fetchRecords($query);
+        if (!empty($result)) {
+            $ids = array_map(
+                static fn (stdClass $item): mixed => $item->id,
+                $result
+            );
+            $context .= 'Records found in new table that are not in legacy table: ' . implode(', ', $ids) . ". \n";
+        }
+        return $context;
+    }
+
+    /**
      * Insert properties setter.
      * @param array $insertProperties
      * @return $this
@@ -274,36 +313,8 @@ class ETLValidator extends MySQLConnection
         }
         catch (ContentValidationException $ex) {
             $msg = "Record count in new table does not match expected $expected.";
-            if ($this->hasSameDatabaseHost()) {
-                $context = "Additional context: \n";
-                $query =
-                    'SELECT old.id ' .
-                    "FROM {$this->getLegacySchemaSetting()}.{$this->getLegacyTable()} old " .
-                    "LEFT JOIN {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
-                    'ON new.id = old.id ' .
-                    'WHERE new.id IS NULL;';
-                $result = $this->fetchRecords($query);
-                if (!empty($result)) {
-                    $ids = array_map(
-                        static fn (stdClass $item): mixed => $item->id,
-                        $result
-                    );
-                    $context .= 'Records found in legacy table that are not in new table: ' . implode(', ', $ids) . ". \n";
-                }
-                $query =
-                    'SELECT new.id ' .
-                    "FROM {$this->getNewSchemaSetting()}.{$this->getTableName()} new " .
-                    "LEFT JOIN {$this->getLegacySchemaSetting()}.{$this->getLegacyTable()} old " .
-                    'ON new.id = old.id ' .
-                    'WHERE old.id IS NULL;';
-                $result = $this->fetchRecords($query);
-                if (!empty($result)) {
-                    $ids = array_map(
-                        static fn (stdClass $item): mixed => $item->id,
-                        $result
-                    );
-                    $context .= 'Records found in new table that are not in legacy table: ' . implode(', ', $ids) . ". \n";
-                }
+            if ($verbose && $this->hasSameDatabaseHost()) {
+                $context = $this->reportMismatchedRecordIds();
                 throw new ContentValidationException($context, $ex->getCode(), new ContentValidationException($msg, $ex->getCode()));
             }
             else {
