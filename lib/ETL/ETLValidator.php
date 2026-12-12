@@ -9,7 +9,10 @@ use Littled\Exception\FailedQueryException;
 use Littled\Exception\RecordNotFoundException;
 use stdClass;
 
-
+/**
+ * @method string[] getInsertProperties()
+ * * @method static string[] getInsertProperties()
+ */
 class ETLValidator extends MySQLConnection
 {
     use ETLConnectorTrait, ETLTransformTrait;
@@ -18,6 +21,32 @@ class ETLValidator extends MySQLConnection
     protected array             $insertProperties;
     /** @var SampleRecord[] */
     protected array             $samples = [];
+
+    /**
+     * @param string $name
+     * @param array $arguments
+     * @return string[]|null
+     */
+    public function __call(string $name, array $arguments)
+    {
+        return match($name) {
+            'getInsertProperties' => $this->_getInsertProperties(),
+            default => null,
+        };
+    }
+
+    /**
+     * @param string $name
+     * @param array $arguments
+     * @return string[]|null
+     */
+    public static function __callStatic(string $name, array $arguments)
+    {
+        return match($name) {
+            'getInsertProperties' => new static()->_getInsertProperties(),
+            default => null,
+        };
+    }
 
     /**
      * @param mixed $expected
@@ -77,7 +106,7 @@ class ETLValidator extends MySQLConnection
      * Insert properties getter.
      * @return array|string[]
      */
-    public function getInsertProperties(): array
+    protected function _getInsertProperties(): array
     {
         return $this->insertProperties ?? [];
     }
