@@ -140,19 +140,17 @@ class ETLValidator extends MySQLConnection
     }
 
     /**
-     * @param array|int $args
+     * @param int|object $record
      * @return object
      * @throws FailedQueryException
      * @throws RecordNotFoundException
      */
-    protected function fetchNewRecord(array|int $args): object
+    protected function fetchNewRecord(int|object $record): object
     {
-        if (!is_array($args)) {
-            $args = [$args];
-        }
-        $new = $this->fetchRecords($this->formatNewRecordQuery(), 'i', $args);
+        $recordId = is_object($record) ? $record->id : $record;
+        $new = $this->fetchRecords($this->formatNewRecordQuery(), 'i', $recordId);
         if (empty($new)) {
-            throw new RecordNotFoundException("Record id $args[0] not found in the {$this->getTableName()} table in the new database.");
+            throw new RecordNotFoundException("Record id $recordId not found in the {$this->getTableName()} table in the new database.");
         }
         return $new[0];
     }
