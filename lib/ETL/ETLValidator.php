@@ -140,6 +140,20 @@ class ETLValidator extends MySQLConnection
     }
 
     /**
+     * @return object
+     * @throws FailedQueryException
+     * @throws RecordNotFoundException
+     */
+    protected function fetchNewRecord(): object
+    {
+        $new = $this->fetchRecords($this->formatNewRecordQuery(), 'i', $record);
+        if (empty($new)) {
+            throw new RecordNotFoundException("Record id $record not found in the {$this->getTableName()} table in the new database.");
+        }
+        return $new[0];
+    }
+
+    /**
      * Returns the expected number of records in the new database.
      * @return int
      * @throws FailedQueryException
@@ -183,11 +197,7 @@ class ETLValidator extends MySQLConnection
             throw new RecordNotFoundException("Record id $record not found the {$this->getLegacyTable()} table in the legacy database.");
         }
         $legacy[0] = $this->transformLegacyRecord($legacy[0]);
-        $new = $this->fetchRecords($this->formatNewRecordQuery(), 'i', $record);
-        if (empty($new)) {
-            throw new RecordNotFoundException("Record id $record not found in the {$this->getTableName()} table in the new database.");
-        }
-        return [$legacy[0], $new[0]];
+        return [$legacy[0], $this->fetchNewRecord()];
     }
 
     /**
