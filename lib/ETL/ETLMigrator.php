@@ -3,7 +3,6 @@
 namespace Littled\ETL;
 
 use Littled\Database\MySQLConnection;
-use Littled\Exception\ConfigurationUndefinedException;
 use Littled\Exception\FailedQueryException;
 use Littled\Exception\NotInitializedException;
 use Littled\Log\Log;
@@ -57,7 +56,6 @@ abstract class ETLMigrator extends MySQLConnection
     /**
      * Fetches one batch of data from the table in the old database
      * @return array
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      */
     public function fetch(): array
@@ -70,7 +68,6 @@ abstract class ETLMigrator extends MySQLConnection
     /**
      * Returns the query to use to fetch data from the table in the old database.
      * @return string
-     * @throws ConfigurationUndefinedException
      */
     protected function formatFetchQuery(): string
     {
@@ -81,7 +78,6 @@ abstract class ETLMigrator extends MySQLConnection
      * Returns the query to use to insert data into the table in the new database.
      * @param string $idColumn
      * @return string[]
-     * @throws ConfigurationUndefinedException
      * @throws NotInitializedException
      */
     protected function formatInsertQuery(string $idColumn='id'): array
@@ -127,7 +123,6 @@ abstract class ETLMigrator extends MySQLConnection
      * Inserts data into the table in the new database.
      * @param object|array $data
      * @return void
-     * @throws ConfigurationUndefinedException
      * @throws FailedQueryException
      * @throws NotInitializedException
      */
